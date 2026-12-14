@@ -1,16 +1,16 @@
-# Demo dataset
+# Демодатасет
 
-The dataset contains 18 stereo pairs captured with a ZED 2i in HD mode. The subject is a body-powered prosthesis test rig photographed front-on against a white background. Each frame is 1280 × 720 pixels.
+Набор содержит 18 стереопар, снятых камерой ZED 2i в режиме HD. Камера направлена на макет тягового протеза спереди. Съёмка выполнена на белом фоне. Разрешение каждого снимка — 1280 × 720 пикселей.
 
-| Moments | Rig configuration |
+| Стереопары | Положение макета |
 |---|---|
-| 1–3 | Straight arm, perpendicular to the body |
-| 4–6 | Shoulder bent 45° |
-| 7–9 | Shoulder and elbow bent 45° |
-| 10–12 | Elbow bent 45° |
-| 13–15 | Elbow and wrist bent 45° |
-| 16–18 | Wrist bent 45° |
+| 1–3 | Рука выпрямлена и перпендикулярна корпусу |
+| 4–6 | Плечо согнуто на 45° |
+| 7–9 | Плечо и локоть согнуты на 45° |
+| 10–12 | Локоть согнут на 45° |
+| 13–15 | Локоть и кисть согнуты на 45° |
+| 16–18 | Кисть согнута на 45° |
 
-Within each group, the gripper is open in the first pair, neutral in the second, and closed in the third. The expected direction of cable-length change was set by that capture protocol. The trial recorded no independent physical length measurements.
+В каждой серии схват в первой стереопаре открыт, во второй находится в нейтральном положении, в третьей закрыт. Ожидаемое направление изменения длины тросов задано сценарием съёмки. Независимых измерений их физической длины не проводили.
 
-Pairs are stored as `images/momentN_left.jpg` and `images/momentN_right.jpg`. [The demo calibration](zed2i-hd.conf) contains the HD focal lengths, principal point and stereo baseline used by the simplified projection model. The images and calibration accompany the code to reproduce the experiment.
+Файлы стереопары называются `images/momentN_left.jpg` и `images/momentN_right.jpg`. В [файле калибровки](zed2i-hd.conf) хранятся фокусные расстояния, координаты главной точки и стереобаза в режиме HD. Эти параметры используются в упрощённой модели проекции.

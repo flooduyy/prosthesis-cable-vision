@@ -1,14 +1,14 @@
-# Prosthesis Cable Vision
+# Анализ управляющих тросов тягового протеза по стереоснимкам
 
-A computer vision pipeline that tracks the two control cables on a body-powered prosthesis test rig. Given a sequence of ZED 2i stereo pairs, it detects the visible cable paths, estimates how their lengths change during gripper motion, and exports an annotated stereo image and a 3D OBJ for each pair.
+Проект по компьютерному зрению на Python и OpenCV. Программа находит два управляющих троса на левом и правом снимках с камеры ZED 2i и определяет, как меняется их видимая длина при закрытии схвата. Для каждой стереопары она сохраняет изображение с выделенными тросами и их приближённую 3D-реконструкцию в формате OBJ.
 
-![Stereo pair with the detected control cables overlaid](docs/stereo-detection.jpg)
+![Стереопара с выделенными управляющими тросами](docs/stereo-detection.jpg)
 
-*Demo frame 11. Green and magenta trace the two cables. The yellow box marks the prosthesis and the blue box marks the cable search region.*
+*Стереопара № 11. Зелёная линия показывает внешний трос, пурпурная — внутренний. Жёлтая рамка отмечает область протеза, синяя — область поиска тросов.*
 
-## Run the demo
+## Быстрый запуск
 
-Use Python 3.10–3.13. The recorded data and calibration are included, so the demo runs without a camera or a display.
+Для демо нужен Python 3.10–3.13. Снимки и калибровка входят в репозиторий. Камера и графический интерфейс для анализа сохранённых кадров не нужны.
 
 ```bash
 python3 -m venv .venv
@@ -17,42 +17,42 @@ python -m pip install -r requirements.txt
 python code/main.py
 ```
 
-The CLI prints a Russian-language summary of six three-frame trials and writes JPEG overlays to `artifacts/` and OBJ polylines to `artifacts/models/`. To inspect one trial and see both views' measurements:
+Программа выведет сводку по шести сериям из трёх стереопар и сохранит визуализации в `artifacts/`, а 3D-модели — в `artifacts/models/`. Чтобы посмотреть измерения для левого и правого снимков одной серии, запустите:
 
 ```bash
 python code/main.py compare --data-dir data/demo/images --moments 10-12 --verbose
 ```
 
-## How it works
+## Как работает алгоритм
 
-1. Segment the prosthesis in each view, then derive two cable guides from its contour.
-2. Refine each guide using the cable mask. Measure the detected polylines and average their pixel lengths across the two views.
-3. Use the stereo projection matrices to triangulate the cable endpoints. Their 3D distance in millimetres serves as a secondary estimate.
-4. Resample both 2D cable paths and triangulate corresponding samples to export an approximate 3D polyline for each cable.
+1. Выделяет протез на каждом снимке и строит по его контуру начальные траектории двух тросов.
+2. Уточняет траектории по маске тросов. Измеряет длину каждой полилинии в пикселях и усредняет значения по левому и правому снимкам.
+3. Триангулирует концы тросов по калибровке стереокамеры. Расстояние между концами в миллиметрах служит контрольной оценкой.
+4. Пересчитывает точки обеих 2D-траекторий на одинаковое число отсчётов, сопоставляет точки с одинаковым номером и триангулирует их для экспорта приближённых 3D-полилиний.
 
-| Module | Responsibility |
+| Модуль | Назначение |
 |---|---|
-| [processing.py](code/processing.py) | OpenCV segmentation, cable tracing, stereo triangulation and OBJ export |
-| [analysis_runner.py](code/analysis_runner.py) | Stereo-pair discovery, length comparison and result summaries |
-| [app_config.py](code/app_config.py) | Detector parameters and projection matrices |
-| [capture.py](code/capture.py) | Interactive stereo capture with a ZED 2i |
+| [processing.py](code/processing.py) | Сегментация, выделение тросов, стереотриангуляция и экспорт OBJ |
+| [analysis_runner.py](code/analysis_runner.py) | Поиск стереопар, сравнение длин и вывод результатов |
+| [app_config.py](code/app_config.py) | Параметры детектора и матрицы проекции |
+| [capture.py](code/capture.py) | Интерактивный захват стереопар с ZED 2i |
 
-## Evaluation
+## Результаты эксперимента
 
-The [demo dataset](data/demo/README.md) contains 18 stereo pairs, covering six rig configurations with three gripper states each. The program detected the expected shortening in **8 of 12 cable comparisons**. Both cables showed the expected shortening in **4 of 6 configurations**. The comparison uses the change in average 2D length from the open to the closed gripper.
+В [демодатасете](data/demo/README.md) 18 стереопар для шести положений макета протеза. В каждом положении сняты три состояния схвата. По изменению средней 2D-длины от открытого к закрытому схвату алгоритм определил ожидаемое сокращение в **8 из 12 сравнений**. В **4 из 6 положений** ожидаемое сокращение зафиксировано у обоих тросов.
 
-For the elbow-bent configuration in the example command, both estimates show shortening from frame 10 (open) to frame 12 (closed).
+В примере запуска с согнутым локтем обе оценки показывают сокращение при переходе от стереопары № 10 (схват открыт) к № 12 (схват закрыт).
 
-| Cable | Change in mean 2D path length | Change in 3D endpoint distance |
+| Трос | Изменение средней длины 2D-траектории | Изменение 3D-расстояния между концами |
 |---|---:|---:|
-| Outer | −6.9 px | −7.57 mm |
-| Inner | −4.4 px | −18.01 mm |
+| Внешний | −6,9 пикселя | −7,57 мм |
+| Внутренний | −4,4 пикселя | −18,01 мм |
 
-The experiment uses one rig, a white background and a fixed camera. The detector depends on this setup. The capture protocol provides the expected direction of change. Absolute cable lengths were never independently measured, and the 3D estimates depend on point correspondence and the simplified camera model.
+Эксперимент проведён на одном макете с белым фоном и неподвижной камерой. Ожидаемое направление изменения задано сценарием съёмки. Независимых измерений физической длины тросов не проводили. На 3D-оценку влияют точность сопоставления точек и допущения упрощённой модели камеры.
 
-## Capture your own stereo pairs
+## Съёмка своих стереопар
 
-Use a GUI-enabled OpenCV installation in a separate environment for live capture:
+Для захвата кадров создайте отдельное окружение с версией OpenCV, которая поддерживает графический интерфейс.
 
 ```bash
 python3 -m venv .venv-camera
@@ -60,12 +60,12 @@ python3 -m venv .venv-camera
 .venv-camera/bin/python code/capture.py --camera 0 --start-moment 1
 ```
 
-Press Space to save each side-by-side stereo frame as two images in `data/captured/`. Press Q or Esc to exit. To compare your captures, provide the HD calibration file for your camera:
+Нажмите пробел, чтобы сохранить левый и правый кадры в `data/captured/`. Для выхода нажмите Q или Esc. При анализе своих кадров укажите файл калибровки камеры для режима HD.
 
 ```bash
 python code/main.py compare --data-dir data/captured --calibration path/to/zed.conf
 ```
 
-## Author and license
+## Автор и лицензия
 
-Daniil Rudnev. Developed from a university computer vision project. The source code is licensed under [GPL-2.0-only](LICENSE).
+Даниил Руднев. Проект вырос из курсовой работы по компьютерному зрению. Исходный код распространяется под лицензией [GPL-2.0-only](LICENSE).
